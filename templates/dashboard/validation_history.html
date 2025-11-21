@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Validation History</h2>
+<table class="table">
+    <thead><tr><th>Email</th><th>Status</th><th>Requested</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+        <tr>
+            <td>{{ item.email }}</td>
+            <td>
+                {% if item.result %}
+                    {{ item.result.final_status }}
+                {% else %}
+                    Pending
+                {% endif %}
+            </td>
+            <td>{{ item.requested_at }}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="3">No history.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+

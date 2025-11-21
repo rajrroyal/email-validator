@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Disposable Domains</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Add</button>
+</form>
+<table class="table mt-4">
+    <thead><tr><th>Domain</th><th>Source</th><th></th></tr></thead>
+    <tbody>
+    {% for domain in domains %}
+        <tr>
+            <td>{{ domain.domain }}</td>
+            <td>{{ domain.source }}</td>
+            <td><a class="btn btn-danger btn-sm" href="{% url 'adminpanel:disposable_domain_delete' domain.id %}">Delete</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+

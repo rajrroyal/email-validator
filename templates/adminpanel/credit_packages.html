@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Credit Packages</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Create</button>
+</form>
+<table class="table mt-4">
+    <thead><tr><th>Name</th><th>Credits</th><th>Price (cents)</th><th></th></tr></thead>
+    <tbody>
+    {% for package in packages %}
+        <tr>
+            <td>{{ package.name }}</td>
+            <td>{{ package.credits_amount }}</td>
+            <td>{{ package.price_cents }}</td>
+            <td><a class="btn btn-danger btn-sm" href="{% url 'adminpanel:credit_package_delete' package.id %}">Delete</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+

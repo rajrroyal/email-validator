@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Buy Credits</h2>
+<div class="row">
+    {% for package in packages %}
+        <div class="col-md-3">
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <h5>{{ package.name }}</h5>
+                    <p>{{ package.credits_amount }} credits</p>
+                    <p>${{ package.price_display }}</p>
+                    <a class="btn btn-success" href="{% url 'billing:checkout' package.id %}">Buy</a>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+

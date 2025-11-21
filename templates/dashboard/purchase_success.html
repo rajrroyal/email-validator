@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-success">
+    Payment received! Credits are being added to your wallet.
+</div>
+<a class="btn btn-primary" href="{% url 'dashboard:home' %}">Back to dashboard</a>
+{% endblock %}
+
+

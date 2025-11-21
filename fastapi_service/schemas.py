@@ -1,0 +1,23 @@
+from pydantic import BaseModel, EmailStr
+from typing import List
+
+
+class EmailValidationPayload(BaseModel):
+    email: EmailStr
+    ip: str
+    request_id: int | None = None
+
+
+class EmailValidationResponse(BaseModel):
+    syntax_valid: bool
+    mx_records: List[str]
+    smtp_connect: bool
+    inbox_exists: bool
+    catch_all_detected: bool
+    disposable: bool
+    domain_age_days: int
+    smtp_logs: str
+    deliverability_score: int
+    final_status: str
+
+

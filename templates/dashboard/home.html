@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5>Credits</h5>
+                <p class="display-5">{{ wallet.current_credits }}</p>
+                <a class="btn btn-primary" href="{% url 'dashboard:buy_credits' %}">Buy Credits</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">Recent Validations</div>
+            <ul class="list-group list-group-flush">
+                {% for item in recent_validations %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>{{ item.email }}</span>
+                        <span>
+                            {% if item.result %}
+                                {{ item.result.final_status }}
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </span>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item">No validations yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

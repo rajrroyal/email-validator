@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>API Keys</h2>
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <button class="btn btn-primary mb-3">Generate API Key</button>
+</form>
+<table class="table">
+    <thead><tr><th>Prefix</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for key in keys %}
+        <tr>
+            <td>{{ key.prefix }}</td>
+            <td>{{ key.is_active|yesno:"Active,Revoked" }}</td>
+            <td>
+                {% if key.is_active %}
+                <form method="post" style="display:inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="revoke">
+                    <input type="hidden" name="key_id" value="{{ key.id }}">
+                    <button class="btn btn-sm btn-danger">Revoke</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="3">No API keys</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+
