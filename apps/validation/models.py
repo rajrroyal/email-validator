@@ -12,7 +12,7 @@ class EmailValidationRequest(models.Model):
         ("bulk", "Bulk"),
     )
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
     email = models.EmailField()
     source = models.CharField(max_length=32, choices=SOURCE_CHOICES)
     ip_address = models.GenericIPAddressField()

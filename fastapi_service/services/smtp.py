@@ -19,5 +19,3 @@ def smtp_probe(email: str, mx_records: list[str]) -> tuple[bool, bool, str]:
         except (smtplib.SMTPException, socket.error) as exc:
             logs.append(f"{host}: {exc}")
     return False, False, "\n".join(logs)
-
-

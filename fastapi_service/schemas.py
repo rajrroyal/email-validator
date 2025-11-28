@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import List
+from typing import List, Optional
 
 
 class EmailValidationPayload(BaseModel):
@@ -19,5 +19,16 @@ class EmailValidationResponse(BaseModel):
     smtp_logs: str
     deliverability_score: int
     final_status: str
+
+
+class PublicValidationRequest(BaseModel):
+    email: EmailStr
+
+
+class PublicValidationResponse(BaseModel):
+    success: bool
+    result: Optional[EmailValidationResponse] = None
+    remaining: int
+    error: Optional[str] = None
 
 

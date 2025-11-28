@@ -1,37 +1,42 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row">
-    <div class="col-md-4">
-        <div class="card mb-3">
-            <div class="card-body">
-                <h5>Credits</h5>
-                <p class="display-5">{{ wallet.current_credits }}</p>
-                <a class="btn btn-primary" href="{% url 'dashboard:buy_credits' %}">Buy Credits</a>
-            </div>
+<div class="py-5 text-center">
+    <h1 class="display-4">Verify Emails Instantly</h1>
+    <p class="lead">Free tier: <strong>10 validations per day</strong> per user or guest. No signup required.</p>
+    <form id="validateForm" class="row justify-content-center mt-4" data-validate-url="{% url 'dashboard:validate_ajax' %}">
+        {% csrf_token %}
+        <div class="col-md-4">
+            <input type="email" id="emailInput" name="email" class="form-control form-control-lg" placeholder="Enter email address" required>
         </div>
-    </div>
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">Recent Validations</div>
-            <ul class="list-group list-group-flush">
-                {% for item in recent_validations %}
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span>{{ item.email }}</span>
-                        <span>
-                            {% if item.result %}
-                                {{ item.result.final_status }}
-                            {% else %}
-                                Pending
-                            {% endif %}
-                        </span>
-                    </li>
-                {% empty %}
-                    <li class="list-group-item">No validations yet.</li>
-                {% endfor %}
-            </ul>
+        <div class="col-md-2">
+            <button class="btn btn-primary btn-lg w-100" type="submit" id="validateBtn">
+                <span id="validateBtnText">Validate</span>
+                <span id="validateBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </button>
         </div>
+    </form>
+    <p class="mt-3 text-muted">Remaining today: <span id="remainingCount">{{ remaining }}</span> / 10</p>
+    <div id="errorAlert" class="alert alert-danger mt-3 d-none"></div>
+    <div id="resultCard" class="card mt-4 text-start mx-auto d-none" style="max-width: 600px;">
+        <div class="card-header" id="resultHeader">Validation Result</div>
+        <div class="card-body" id="resultBody"></div>
     </div>
 </div>
+
+<section class="mt-5">
+    <div class="row">
+        <div class="col-md-4">
+            <h3>Real-time checks</h3>
+            <p>Syntax, MX, SMTP and catch-all detection to keep your lists clean.</p>
+        </div>
+        <div class="col-md-4">
+            <h3>Developer friendly</h3>
+            <p>REST API ready when you are. Start with the free tier, scale later.</p>
+        </div>
+        <div class="col-md-4">
+            <h3>Privacy first</h3>
+            <p>No email content stored, only metadata needed for validation logs.</p>
+        </div>
+    </div>
+</section>
 {% endblock %}
-
-
