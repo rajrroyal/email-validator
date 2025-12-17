@@ -32,3 +32,12 @@ class PublicValidationResponse(BaseModel):
     error: Optional[str] = None
 
 
+class AuthRequest(BaseModel):
+    email: EmailStr
+    password: str
+    name: Optional[str] = None
+
+
+class AuthResponse(BaseModel):
+    success: bool
+    message: str

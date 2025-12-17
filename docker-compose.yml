@@ -61,6 +61,17 @@ services:
     ports:
       - "5432:5432"
 
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - validator
+    environment:
+      - VITE_API_BASE_URL=
+
   nginx:
     image: nginx:1.25
     ports:
@@ -70,6 +81,7 @@ services:
     depends_on:
       - web
       - validator
+      - frontend
 
 volumes:
   postgres_data:

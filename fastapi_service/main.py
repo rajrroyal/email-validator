@@ -4,6 +4,8 @@ from typing import Optional
 
 import uvicorn
 from fastapi import Depends, FastAPI, Request, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 
 from .deps import authenticate_key
 from .schemas import (
@@ -11,6 +13,8 @@ from .schemas import (
     EmailValidationResponse,
     PublicValidationRequest,
     PublicValidationResponse,
+    AuthRequest,
+    AuthResponse,
 )
 from .services import catchall, dns, scoring, smtp, syntax, domain
 from .django_setup import (
@@ -18,9 +22,28 @@ from .django_setup import (
     create_validation_request,
     update_validation_request_status,
     is_disposable_domain,
+    DAILY_LIMIT,
+    create_user_account,
+    authenticate_user,
 )
 
 app = FastAPI(title="Email Validation Engine", version="1.0.0")
+
+# CORS for frontend (React dev on localhost:3000, etc.)
+allowed_origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    os.getenv("FRONTEND_ORIGIN", "").rstrip("/"),
+]
+allowed_origins = [o for o in allowed_origins if o]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins or ["*"],
+    allow_credentials=True,
+    allow_methods=["POST", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
@@ -48,6 +71,7 @@ async def validate_email(payload: EmailValidationPayload, _: bool = Depends(auth
         inbox_exists,
         catch_all_detected,
         disposable,
+        domain_age_days,
     )
     return EmailValidationResponse(
         syntax_valid=syntax_valid,
@@ -87,8 +111,8 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
     # TODO: Add JWT/user authentication if needed
     user_id = None
     
-    # Check daily limit
-    used, remaining = check_daily_limit(user_id, client_ip)
+    # Check daily limit (Django ORM - must run in threadpool)
+    used, remaining = await run_in_threadpool(check_daily_limit, user_id, client_ip)
     
     if remaining <= 0:
         return PublicValidationResponse(
@@ -97,12 +121,13 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
             error="Daily limit reached. Please come back tomorrow."
         )
     
-    # Create validation request
-    validation_req = create_validation_request(
-        email=email,
-        ip_address=client_ip,
-        user_id=user_id,
-        source="api",
+    # Create validation request (Django ORM)
+    validation_req = await run_in_threadpool(
+        create_validation_request,
+        email,
+        client_ip,
+        user_id,
+        "api",
     )
     
     try:
@@ -115,7 +140,8 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
             domain_name,
             lambda e: smtp.smtp_probe(e, mx_records),
         )
-        disposable = is_disposable_domain(domain_name)
+        # Disposable-domain lookup uses Django ORM, run in threadpool
+        disposable = await run_in_threadpool(is_disposable_domain, domain_name)
         domain_age_days = domain.domain_age(domain_name)
         score, final_status = scoring.score_result(
             syntax_valid,
@@ -124,6 +150,7 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
             inbox_exists,
             catch_all_detected,
             disposable,
+            domain_age_days,
         )
         
         result = EmailValidationResponse(
@@ -140,7 +167,7 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
         )
         
         # Update request status
-        update_validation_request_status(validation_req.id, "completed")
+        await run_in_threadpool(update_validation_request_status, validation_req.id, "completed")
         
         # Recompute remaining
         used += 1
@@ -152,12 +179,42 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
             remaining=remaining,
         )
     except Exception as e:
-        update_validation_request_status(validation_req.id, "failed")
+        await run_in_threadpool(update_validation_request_status, validation_req.id, "failed")
         return PublicValidationResponse(
             success=False,
             remaining=remaining,
             error=f"Validation error: {str(e)}"
         )
+
+
+@app.post("/auth/signup", response_model=AuthResponse)
+async def signup(payload: AuthRequest):
+    """
+    Create a Django user account via FastAPI.
+    """
+    try:
+        await run_in_threadpool(
+            create_user_account,
+            payload.email,
+            payload.password,
+            payload.name,
+        )
+        return AuthResponse(success=True, message="Account created successfully.")
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Signup failed.")
+
+
+@app.post("/auth/login", response_model=AuthResponse)
+async def login(payload: AuthRequest):
+    """
+    Validate email/password against Django auth.
+    """
+    user = await run_in_threadpool(authenticate_user, payload.email, payload.password)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid email or password.")
+    return AuthResponse(success=True, message="Login successful.")
 
 
 if __name__ == "__main__":

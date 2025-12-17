@@ -130,4 +130,6 @@ JWT_SECRET = os.getenv("JWT_SECRET", "jwt-secret")
 API_SHARED_SECRET = os.getenv("API_SHARED_SECRET", "shared-secret")
 FASTAPI_URL = os.getenv("FASTAPI_URL", "http://validator:8000")
 
+# Daily validation limit (per user/IP) used by FastAPI + React frontend
+DAILY_VALIDATION_LIMIT = int(os.getenv("DAILY_VALIDATION_LIMIT", "10"))
 

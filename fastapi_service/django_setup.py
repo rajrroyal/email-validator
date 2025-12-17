@@ -21,8 +21,12 @@ django.setup()
 from apps.validation.models import EmailValidationRequest, DisposableDomain
 from django.utils import timezone
 from django.db.models import Q
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password, check_password
 
-DAILY_LIMIT = 10
+User = get_user_model()
+DAILY_LIMIT = getattr(settings, "DAILY_VALIDATION_LIMIT", 10)
 
 
 def is_disposable_domain(domain: str) -> bool:
@@ -68,4 +72,36 @@ def update_validation_request_status(request_id: int, status: str):
         status=status,
         completed_at=timezone.now(),
     )
+
+
+def create_user_account(email: str, password: str, name: str | None = None) -> User:
+    """
+    Create a Django user account. Raises ValueError if user already exists.
+    """
+    if User.objects.filter(email=email).exists():
+        raise ValueError("User with this email already exists.")
+    username = email
+    first_name = name or ""
+    user = User(
+        username=username,
+        email=email,
+        first_name=first_name,
+        password=make_password(password),
+    )
+    user.save()
+    return user
+
+
+def authenticate_user(email: str, password: str) -> User | None:
+    """
+    Validate email/password against Django auth.
+    Returns user on success, None on failure.
+    """
+    try:
+        user = User.objects.get(email=email)
+    except User.DoesNotExist:
+        return None
+    if not check_password(password, user.password):
+        return None
+    return user
 
