@@ -62,7 +62,7 @@ async def validate_email(payload: EmailValidationPayload, _: bool = Depends(auth
         domain_name,
         lambda email: smtp.smtp_probe(email, mx_records),
     )
-    disposable = is_disposable_domain(domain_name)
+    disposable = await run_in_threadpool(is_disposable_domain, domain_name)
     domain_age_days = domain.domain_age(domain_name)
     score, final_status = scoring.score_result(
         syntax_valid,

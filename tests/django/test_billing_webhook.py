@@ -12,7 +12,8 @@ from apps.users.models import User
 def test_stripe_webhook_credit_wallet(client, settings, monkeypatch):
     user = User.objects.create_user(username="tester", email="tester@example.com", password="pass")
     package = CreditPackage.objects.create(name="Pack", credits_amount=100, price_cents=1000)
-    wallet = UserCreditWallet.objects.create(user=user)
+    # Wallet is auto-created via signal, so just get it
+    wallet = UserCreditWallet.objects.get(user=user)
 
     PaymentOrder.objects.create(
         user=user,

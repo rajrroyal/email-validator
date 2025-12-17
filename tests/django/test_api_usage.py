@@ -9,7 +9,11 @@ from apps.api.models import APIKey
 @pytest.mark.django_db
 def test_api_usage_deducts_credit(monkeypatch):
     user = User.objects.create_user(username="apiuser", email="api@example.com", password="pass")
-    wallet = UserCreditWallet.objects.create(user=user, current_credits=5)
+    # Wallet is auto-created via signal, so use get_or_create
+    wallet, _ = UserCreditWallet.objects.get_or_create(user=user, defaults={"current_credits": 5})
+    if wallet.current_credits != 5:
+        wallet.current_credits = 5
+        wallet.save()
     api_key = APIKey.objects.create_for_user(user)
 
     class DummyResponse:
