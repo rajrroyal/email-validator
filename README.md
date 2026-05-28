@@ -25,7 +25,7 @@ Comprehensive credit-based email validation platform built with Django, FastAPI,
 - Docker and Docker Compose installed
 - Node.js 20+ (for local frontend development, optional)
 
-### Step-by-Step Setup
+### Step-by-Step Setup (Current Server Setup)
 
 1. **Clone and configure environment:**
    ```bash
@@ -54,21 +54,19 @@ Comprehensive credit-based email validation platform built with Django, FastAPI,
    ```
 
    This starts:
-   - **PostgreSQL** (port 5432)
-   - **Redis** (port 6379)
+   - **PostgreSQL** (internal Docker network)
+   - **Redis** (internal Docker network)
    - **Django** (web service)
-   - **FastAPI** (validator service, port 8001)
+   - **FastAPI** (validator service)
    - **Celery Worker** (background tasks)
    - **Celery Beat** (scheduled tasks)
-   - **React Frontend** (port 3000)
-   - **Nginx** (port 80, reverse proxy)
+   - **React Frontend** (internal)
+   - **Nginx** (internal gateway on `127.0.0.1:18080`)
 
 6. **Access the application:**
-   - **Frontend (React)**: http://localhost:3000
-   - **Via Nginx**: http://localhost (proxies to frontend)
-   - **Django Admin**: http://localhost/admin/
-   - **FastAPI Docs**: http://localhost:8001/docs
-   - **FastAPI via Nginx**: http://localhost/validate, http://localhost/auth
+   - **Production domain**: https://mailmerit.com
+   - **Django Admin**: https://mailmerit.com/admin/
+   - **FastAPI via gateway**: https://mailmerit.com/validate, https://mailmerit.com/auth
 
 ### Development Mode (Frontend Only)
 
@@ -92,6 +90,57 @@ If you want to develop the frontend locally with hot-reload:
    docker compose up -d postgres redis validator celery_worker celery_beat
    ```
 
+### Deploy After Code Changes
+
+Follow this every time you update code on server.
+
+Run the one-command deploy script:
+```bash
+./scripts/deploy.sh
+```
+
+Manual steps (same flow as script):
+
+1. **Pull latest code**
+   ```bash
+   cd /var/www/html/projects/mailmerit
+   git pull
+   ```
+
+2. **Update environment if needed**
+   ```bash
+   nano .env
+   ```
+
+3. **Rebuild and restart changed services**
+   ```bash
+   docker compose up -d --build web validator frontend celery_worker celery_beat nginx
+   ```
+
+4. **Apply database migrations (required when Django models change)**
+   ```bash
+   docker compose exec -T web python manage.py migrate
+   ```
+
+5. **Collect static files (if Django static assets changed)**
+   ```bash
+   docker compose exec -T web python manage.py collectstatic --noinput
+   ```
+
+6. **Sanity checks**
+   ```bash
+   docker compose ps
+   docker compose logs --tail=100 web
+   docker compose logs --tail=100 validator
+   curl -I https://mailmerit.com
+   curl -X POST https://mailmerit.com/validate -H "Content-Type: application/json" -d '{"email":"test@gmail.com"}'
+   ```
+
+7. **Apache reload (only if Apache vhost files changed)**
+   ```bash
+   sudo apache2ctl configtest && sudo systemctl reload apache2
+   ```
+
 ### Useful Docker Commands
 
 ```bash
@@ -102,6 +151,7 @@ docker compose logs -f
 docker compose logs -f frontend
 docker compose logs -f validator
 docker compose logs -f web
+docker compose logs -f nginx
 
 # Stop all services
 docker compose down
@@ -109,8 +159,9 @@ docker compose down
 # Stop and remove volumes (clears database)
 docker compose down -v
 
-# Rebuild a specific service
+# Rebuild specific services
 docker compose build frontend
+docker compose build web validator
 
 # Run Django management commands
 docker compose run --rm web python manage.py migrate
@@ -126,28 +177,21 @@ docker compose run --rm validator pytest tests/fastapi
 
 **Public validation endpoint (no auth required):**
 ```bash
-curl -X POST http://localhost:8001/validate \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com"}'
-```
-
-**Via Nginx proxy:**
-```bash
-curl -X POST http://localhost/validate \
+curl -X POST https://mailmerit.com/validate \
   -H "Content-Type: application/json" \
   -d '{"email":"user@example.com"}'
 ```
 
 **Signup:**
 ```bash
-curl -X POST http://localhost:8001/auth/signup \
+curl -X POST https://mailmerit.com/auth/signup \
   -H "Content-Type: application/json" \
   -d '{"email":"user@example.com","password":"secret123","name":"John Doe"}'
 ```
 
 **Login:**
 ```bash
-curl -X POST http://localhost:8001/auth/login \
+curl -X POST https://mailmerit.com/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"user@example.com","password":"secret123"}'
 ```
@@ -166,113 +210,28 @@ project/
 └── docker-compose.yml # Docker orchestration
 ```
 
-## Domain Configuration
+## Domain / SSL (Current Production)
 
-To point a domain to your email-validator application:
+Current production architecture:
+- Apache is public on `80/443`
+- Apache reverse-proxies to Docker nginx on `127.0.0.1:18080`
+- Docker nginx routes internally to `frontend`, `web`, and `validator`
 
-### Step 1: Configure DNS
+### Apache vhost
+- Site file: `/etc/apache2/sites-available/mailmerit.com.conf`
+- SSL site file (created by certbot): `/etc/apache2/sites-available/mailmerit.com-le-ssl.conf`
 
-Point your domain's A record to your server's IP address:
-
-- **Type**: A
-- **Name**: @ (or leave blank for root domain) and `www` (for www subdomain)
-- **Value**: Your server's public IP address
-- **TTL**: 3600 (or your preferred value)
-
-Example DNS records:
-```
-A     @         123.45.67.89
-A     www       123.45.67.89
-```
-
-### Step 2: Update Nginx Configuration
-
-1. **For HTTP only**, edit `nginx/default.conf`:
-   - Replace `server_name _;` with your domain name(s):
-   ```nginx
-   server_name example.com www.example.com;
-   ```
-
-2. **For HTTPS (recommended for production)**:
-
-   **Option A: Using Let's Encrypt (Free SSL)**
-   
-   ```bash
-   # Install certbot on your host machine
-   sudo apt-get update
-   sudo apt-get install certbot python3-certbot-nginx
-   
-   # Stop nginx container temporarily
-   docker compose stop nginx
-   
-   # Run certbot (replace example.com with your domain)
-   sudo certbot certonly --standalone -d example.com -d www.example.com
-   
-   # Certificates will be saved to /etc/letsencrypt/live/example.com/
-   ```
-
-   **Option B: Using your own SSL certificates**
-   
-   Place your SSL certificates on the host machine and mount them in docker-compose.yml
-
-   Update `docker-compose.yml` to mount SSL certificates:
-   ```yaml
-   nginx:
-     image: nginx:1.25
-     ports:
-       - "80:80"
-       - "443:443"
-     volumes:
-       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
-       - ./nginx/ssl.conf:/etc/nginx/conf.d/ssl.conf
-       - /etc/letsencrypt:/etc/letsencrypt:ro  # For Let's Encrypt
-       # OR for custom certificates:
-       # - ./nginx/ssl:/etc/nginx/ssl:ro
-     depends_on:
-       - web
-       - validator
-       - frontend
-   ```
-
-   Create `nginx/ssl.conf` based on `nginx/ssl.conf.example`:
-   ```bash
-   cp nginx/ssl.conf.example nginx/ssl.conf
-   # Edit nginx/ssl.conf and update:
-   # - server_name with your domain
-   # - SSL certificate paths
-   ```
-
-### Step 3: Update Environment Variables
-
-Update your `.env` file to include your domain in `ALLOWED_HOSTS`:
-
+### SSL renew
 ```bash
-# Replace example.com with your actual domain
-ALLOWED_HOSTS=example.com,www.example.com,your-server-ip
-DEBUG=0  # Set to 0 for production
+sudo certbot renew --dry-run
+systemctl list-timers --all | grep certbot
 ```
 
-The application reads `ALLOWED_HOSTS` from the environment variable (comma-separated list), so no code changes are needed.
-
-### Step 4: Restart Services
-
+### If Apache config changes
 ```bash
-docker compose restart nginx
-# Or rebuild if you made significant changes
-docker compose up -d --build nginx
+sudo apache2ctl configtest
+sudo systemctl reload apache2
 ```
-
-### Step 5: Verify
-
-- Visit your domain in a browser: `http://example.com` (or `https://example.com` if using SSL)
-- Check that all routes work: frontend, `/admin/`, `/api/`, `/validate`
-
-### Troubleshooting
-
-- **Domain not resolving**: Wait for DNS propagation (can take up to 48 hours, usually faster)
-- **502 Bad Gateway**: Ensure all backend services are running (`docker compose ps`)
-- **SSL errors**: Verify certificate paths and permissions are correct
-- **Mixed content warnings**: Ensure `X-Forwarded-Proto` header is set correctly in nginx config
 
 ## Environment Variables
 
