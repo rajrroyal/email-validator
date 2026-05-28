@@ -9,9 +9,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-secret-key")
 
-DEBUG = os.getenv("DEBUG", "0") == "1"
+DEBUG = os.getenv("DEBUG", "0").lower() in {"1", "true", "yes"}
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
+CSRF_TRUSTED_ORIGINS = os.getenv(
+    "CSRF_TRUSTED_ORIGINS",
+    "https://mailmerit.com,https://www.mailmerit.com",
+).split(",")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -27,7 +31,6 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "apps.users",
     "apps.billing",
-    "apps.credits",
     "apps.dashboard",
     "apps.api",
     "apps.validation",
@@ -132,4 +135,11 @@ FASTAPI_URL = os.getenv("FASTAPI_URL", "http://validator:8000")
 
 # Daily validation limit (per user/IP) used by FastAPI + React frontend
 DAILY_VALIDATION_LIMIT = int(os.getenv("DAILY_VALIDATION_LIMIT", "10"))
+
+# Respect HTTPS information forwarded from Apache -> nginx -> Django.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
