@@ -13,6 +13,10 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 # Copy frontend source
 COPY frontend/ ./
 
+# Site URL for SEO config at build time
+ARG VITE_SITE_URL=https://mailmerit.com
+ENV VITE_SITE_URL=$VITE_SITE_URL
+
 # Build the application (Vite outputs to 'build' directory)
 RUN npm run build
 
@@ -45,6 +49,14 @@ RUN echo 'server { \
     } \
     \
     location /auth { \
+        proxy_pass http://validator:8000; \
+        proxy_set_header Host $host; \
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; \
+        proxy_set_header X-Real-IP $remote_addr; \
+        proxy_set_header Content-Type application/json; \
+    } \
+    \
+    location /contact { \
         proxy_pass http://validator:8000; \
         proxy_set_header Host $host; \
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; \

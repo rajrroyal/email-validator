@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: docker/django.Dockerfile
     env_file: .env
-    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --reload --workers 2
     volumes:
       - .:/app
     depends_on:
@@ -22,6 +22,8 @@ services:
     env_file: .env
     environment:
       - API_SHARED_SECRET=${API_SHARED_SECRET}
+    volumes:
+      - .:/app
     expose:
       - "8000"
     depends_on:
@@ -63,12 +65,15 @@ services:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_SITE_URL: https://mailmerit.com
     expose:
       - "80"
     depends_on:
       - validator
     environment:
       - VITE_API_BASE_URL=
+      - VITE_SITE_URL=https://mailmerit.com
 
   nginx:
     image: nginx:1.25

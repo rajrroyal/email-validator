@@ -1,6 +1,6 @@
 
   {
-      "name": "Email Spam Validator Mockup",
+      "name": "mailmerit",
       "version": "0.1.0",
       "private": true,
       "dependencies": {

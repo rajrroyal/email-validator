@@ -39,6 +39,9 @@ class EmailValidationResult(models.Model):
     raw_payload = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self) -> str:
+        return f"{self.request.email} ({self.final_status})"
+
 
 class UsageLog(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -49,11 +52,17 @@ class UsageLog(models.Model):
     status = models.CharField(max_length=16)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self) -> str:
+        return f"{self.email} ({self.status})"
+
 
 class DisposableDomain(models.Model):
     domain = models.CharField(max_length=255, unique=True)
     source = models.CharField(max_length=64)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return self.domain
 
 
 class DomainReputation(models.Model):
@@ -62,10 +71,16 @@ class DomainReputation(models.Model):
     bounce_rate = models.FloatField(default=0.0)
     last_checked = models.DateTimeField(auto_now=True)
 
+    def __str__(self) -> str:
+        return self.domain
+
 
 class CatchAllTestResult(models.Model):
     domain = models.CharField(max_length=255)
     is_catch_all = models.BooleanField()
     checked_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.domain
 
 

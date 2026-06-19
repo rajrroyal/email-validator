@@ -105,3 +105,21 @@ def authenticate_user(email: str, password: str) -> User | None:
         return None
     return user
 
+
+def create_contact_submission(
+    name: str,
+    email: str,
+    message: str,
+    subject: str = "",
+    ip_address: str | None = None,
+):
+    from apps.users.models import ContactSubmission
+
+    return ContactSubmission.objects.create(
+        name=name.strip(),
+        email=email.strip().lower(),
+        subject=subject.strip(),
+        message=message.strip(),
+        ip_address=ip_address or None,
+    )
+

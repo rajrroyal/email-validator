@@ -68,6 +68,11 @@
           changeOrigin: true,
           secure: false,
         },
+        '/contact': {
+          target: 'http://localhost:8001',
+          changeOrigin: true,
+          secure: false,
+        },
         '/health': {
           target: 'http://localhost:8001',
           changeOrigin: true,

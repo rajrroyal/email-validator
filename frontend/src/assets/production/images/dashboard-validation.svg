@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520" fill="none">
+<rect width="760" height="520" rx="26" fill="#fff"/>
+<rect x="30" y="30" width="700" height="72" rx="18" fill="#F7FCFD"/>
+<text x="56" y="76" font-family="Inter,Arial" font-size="24" font-weight="800" fill="#0F1F44">Validation Overview</text>
+<rect x="54" y="130" width="170" height="100" rx="18" fill="#E9FBF4"/><text x="78" y="167" font-family="Inter,Arial" font-size="15" fill="#5D6B82">Valid</text><text x="78" y="203" font-family="Inter,Arial" font-size="34" font-weight="800" fill="#45C78F">82%</text>
+<rect x="250" y="130" width="170" height="100" rx="18" fill="#E6FAF8"/><text x="274" y="167" font-family="Inter,Arial" font-size="15" fill="#5D6B82">Risky</text><text x="274" y="203" font-family="Inter,Arial" font-size="34" font-weight="800" fill="#11A7B5">11%</text>
+<rect x="446" y="130" width="170" height="100" rx="18" fill="#FFF7E6"/><text x="470" y="167" font-family="Inter,Arial" font-size="15" fill="#5D6B82">Invalid</text><text x="470" y="203" font-family="Inter,Arial" font-size="34" font-weight="800" fill="#F59E0B">7%</text>
+<path d="M70 420C140 330 194 390 256 315C310 250 370 330 430 260C500 180 570 245 690 150" stroke="#11A7B5" stroke-width="12" stroke-linecap="round"/>
+<path d="M70 420C140 330 194 390 256 315C310 250 370 330 430 260C500 180 570 245 690 150" stroke="#45C78F" stroke-width="4" stroke-linecap="round" stroke-dasharray="12 16"/>
+<line x1="70" y1="440" x2="690" y2="440" stroke="#E5F0F2" stroke-width="3"/>
+<line x1="70" y1="290" x2="690" y2="290" stroke="#E5F0F2" stroke-width="3"/>
+<line x1="70" y1="140" x2="690" y2="140" stroke="#E5F0F2" stroke-width="3"/>
+</svg>

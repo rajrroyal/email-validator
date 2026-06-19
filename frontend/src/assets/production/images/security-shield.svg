@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="440" viewBox="0 0 620 440" fill="none">
+<circle cx="310" cy="220" r="165" fill="#DFF8F7"/>
+<path d="M310 68c105 20 154 76 154 160 0 110-92 166-154 192-62-26-154-82-154-192 0-84 49-140 154-160Z" fill="url(#g)"/>
+<path d="m245 230 44 44 91-108" stroke="white" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="78" y="112" width="150" height="58" rx="18" fill="white"/><text x="105" y="147" font-family="Inter,Arial" font-size="17" font-weight="800" fill="#0F1F44">GDPR</text>
+<rect x="392" y="270" width="160" height="58" rx="18" fill="white"/><text x="425" y="305" font-family="Inter,Arial" font-size="17" font-weight="800" fill="#0F1F44">Secure API</text>
+<defs><linearGradient id="g" x1="156" y1="68" x2="464" y2="420"><stop stop-color="#11A7B5"/><stop offset="1" stop-color="#45C78F"/></linearGradient></defs>
+</svg>

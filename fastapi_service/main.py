@@ -15,8 +15,10 @@ from .schemas import (
     PublicValidationResponse,
     AuthRequest,
     AuthResponse,
+    ContactRequest,
+    ContactResponse,
 )
-from .services import catchall, dns, scoring, smtp, syntax, domain
+from .services.validator import validate_email_address
 from .django_setup import (
     check_daily_limit,
     create_validation_request,
@@ -25,6 +27,7 @@ from .django_setup import (
     DAILY_LIMIT,
     create_user_account,
     authenticate_user,
+    create_contact_submission,
 )
 
 app = FastAPI(title="Email Validation Engine", version="1.0.0")
@@ -46,6 +49,35 @@ app.add_middleware(
 )
 
 
+def _to_response(result) -> EmailValidationResponse:
+    return EmailValidationResponse(
+        email=result.email,
+        syntax_valid=result.syntax_valid,
+        mx_records=result.mx_records,
+        smtp_connect=result.smtp_connect,
+        inbox_exists=result.inbox_exists,
+        catch_all_detected=result.catch_all_detected,
+        disposable=result.disposable,
+        is_role_account=result.is_role_account,
+        is_free_provider=result.is_free_provider,
+        domain_age_days=result.domain_age_days,
+        smtp_logs=result.smtp_logs,
+        deliverability_score=result.deliverability_score,
+        final_status=result.final_status,
+        warnings=result.warnings,
+        typo_suggestion=result.typo_suggestion,
+        verification_inconclusive=result.verification_inconclusive,
+    )
+
+
+async def _run_validation(email: str):
+    return await run_in_threadpool(
+        validate_email_address,
+        email,
+        is_disposable_domain,
+    )
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "timestamp": datetime.utcnow().isoformat()}
@@ -54,37 +86,8 @@ async def health():
 @app.post("/validate-email", response_model=EmailValidationResponse)
 async def validate_email(payload: EmailValidationPayload, _: bool = Depends(authenticate_key)):
     """Internal endpoint for validation (requires shared secret)."""
-    syntax_valid = syntax.is_syntax_valid(payload.email)
-    domain_name = payload.email.split("@")[1]
-    mx_records = dns.get_mx_records(domain_name)
-    smtp_connect, inbox_exists, smtp_logs = smtp.smtp_probe(payload.email, mx_records)
-    catch_all_detected = catchall.detect_catch_all(
-        domain_name,
-        lambda email: smtp.smtp_probe(email, mx_records),
-    )
-    disposable = await run_in_threadpool(is_disposable_domain, domain_name)
-    domain_age_days = domain.domain_age(domain_name)
-    score, final_status = scoring.score_result(
-        syntax_valid,
-        mx_records,
-        smtp_connect,
-        inbox_exists,
-        catch_all_detected,
-        disposable,
-        domain_age_days,
-    )
-    return EmailValidationResponse(
-        syntax_valid=syntax_valid,
-        mx_records=mx_records,
-        smtp_connect=smtp_connect,
-        inbox_exists=inbox_exists,
-        catch_all_detected=catch_all_detected,
-        disposable=disposable,
-        domain_age_days=domain_age_days,
-        smtp_logs=smtp_logs,
-        deliverability_score=score,
-        final_status=final_status,
-    )
+    result = await _run_validation(payload.email)
+    return _to_response(result)
 
 
 @app.post("/validate", response_model=PublicValidationResponse)
@@ -131,40 +134,8 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
     )
     
     try:
-        # Perform validation
-        syntax_valid = syntax.is_syntax_valid(email)
-        domain_name = email.split("@")[1]
-        mx_records = dns.get_mx_records(domain_name)
-        smtp_connect, inbox_exists, smtp_logs = smtp.smtp_probe(email, mx_records)
-        catch_all_detected = catchall.detect_catch_all(
-            domain_name,
-            lambda e: smtp.smtp_probe(e, mx_records),
-        )
-        # Disposable-domain lookup uses Django ORM, run in threadpool
-        disposable = await run_in_threadpool(is_disposable_domain, domain_name)
-        domain_age_days = domain.domain_age(domain_name)
-        score, final_status = scoring.score_result(
-            syntax_valid,
-            mx_records,
-            smtp_connect,
-            inbox_exists,
-            catch_all_detected,
-            disposable,
-            domain_age_days,
-        )
-        
-        result = EmailValidationResponse(
-            syntax_valid=syntax_valid,
-            mx_records=mx_records,
-            smtp_connect=smtp_connect,
-            inbox_exists=inbox_exists,
-            catch_all_detected=catch_all_detected,
-            disposable=disposable,
-            domain_age_days=domain_age_days,
-            smtp_logs=smtp_logs,
-            deliverability_score=score,
-            final_status=final_status,
-        )
+        result = await _run_validation(email)
+        response = _to_response(result)
         
         # Update request status
         await run_in_threadpool(update_validation_request_status, validation_req.id, "completed")
@@ -175,7 +146,7 @@ async def validate_public(request: PublicValidationRequest, http_request: Reques
         
         return PublicValidationResponse(
             success=True,
-            result=result,
+            result=response,
             remaining=remaining,
         )
     except Exception as e:
@@ -217,6 +188,41 @@ async def login(payload: AuthRequest):
     return AuthResponse(success=True, message="Login successful.")
 
 
+@app.post("/contact", response_model=ContactResponse)
+async def contact(payload: ContactRequest, http_request: Request):
+    """Save a contact form submission."""
+    name = payload.name.strip()
+    message = payload.message.strip()
+
+    if not name:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Name is required.")
+    if not message:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message is required.")
+    if len(message) > 5000:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message is too long.")
+
+    client_ip = http_request.client.host if http_request.client else "0.0.0.0"
+    forwarded_for = http_request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        client_ip = forwarded_for.split(",")[0].strip()
+
+    try:
+        await run_in_threadpool(
+            create_contact_submission,
+            name,
+            payload.email,
+            message,
+            payload.subject or "",
+            client_ip,
+        )
+        return ContactResponse(success=True, message="Thanks for reaching out. We will get back to you soon.")
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not submit your message. Please try again.",
+        )
+
+
 if __name__ == "__main__":
     uvicorn.run(
         "fastapi_service.main:app",
@@ -224,5 +230,3 @@ if __name__ == "__main__":
         port=int(os.getenv("PORT", 8000)),
         reload=os.getenv("DEBUG", "0") == "1",
     )
-
-

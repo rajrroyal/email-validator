@@ -9,7 +9,7 @@ def random_address(domain: str) -> str:
 
 def detect_catch_all(domain: str, smtp_tester) -> bool:
     fake_email = random_address(domain)
-    success, _, _ = smtp_tester(fake_email)
-    return success
+    _connected, inbox_exists, _, _inconclusive = smtp_tester(fake_email)
+    return inbox_exists
 
 

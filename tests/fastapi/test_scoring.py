@@ -14,28 +14,22 @@ def test_scoring_invalid_syntax():
     assert status == "invalid"
 
 
-def test_scoring_disposable_always_invalid():
-    """Test that disposable emails are always marked as invalid, regardless of other checks."""
+def test_scoring_disposable_status():
+    """Disposable emails stop with status 'disposable'."""
     score, status = score_result(True, ["mx.example.com"], True, True, False, True, 365)
     assert score == 0
-    assert status == "invalid"
-    
-    # Even with perfect technical checks, disposable = invalid
-    score2, status2 = score_result(True, ["mx.example.com"], True, True, False, True, 1000)
-    assert score2 == 0
-    assert status2 == "invalid"
+    assert status == "disposable"
 
 
 def test_scoring_new_domain_penalty():
     """Test that new domains (< 30 days) get penalized."""
-    # New domain (5 days old) - should be penalized
     score_new, status_new = score_result(True, ["mx.example.com"], True, True, False, False, 5)
-    # Established domain (365 days old) - no penalty
     score_old, status_old = score_result(True, ["mx.example.com"], True, True, False, False, 365)
-    
+
     assert score_new < score_old
-    # New domains with catch-all should be invalid
-    score_new_catchall, status_new_catchall = score_result(True, ["mx.example.com"], True, True, True, False, 5)
+    score_new_catchall, status_new_catchall = score_result(
+        True, ["mx.example.com"], True, True, True, False, 5
+    )
     assert status_new_catchall == "invalid"
 
 
@@ -46,9 +40,40 @@ def test_scoring_no_mx_records():
 
 
 def test_scoring_no_smtp_connect():
-    """Test that emails without SMTP connectivity are invalid."""
+    """MX without SMTP connectivity should be risky, not invalid."""
     score, status = score_result(True, ["mx.example.com"], False, False, False, False, 365)
-    assert status == "invalid"
+    assert status == "risky"
+    assert score >= 50
+
+
+def test_scoring_verification_inconclusive():
+    score, status = score_result(
+        True,
+        ["mx.example.com"],
+        False,
+        False,
+        False,
+        False,
+        365,
+        is_role_account=True,
+        verification_inconclusive=True,
+    )
+    assert status == "risky"
+    assert score >= 50
+
+    score_valid, status_valid = score_result(
+        True,
+        ["mx.gmail.com"],
+        False,
+        False,
+        False,
+        False,
+        365,
+        has_policy_warning=True,
+        verification_inconclusive=True,
+    )
+    assert status_valid == "valid"
+    assert score_valid >= 75
 
 
 def test_scoring_no_inbox():
@@ -59,9 +84,29 @@ def test_scoring_no_inbox():
 
 def test_scoring_catch_all_penalty():
     """Test that catch-all domains get penalized."""
-    score_catchall, status_catchall = score_result(True, ["mx.example.com"], True, True, True, False, 365)
-    score_no_catchall, status_no_catchall = score_result(True, ["mx.example.com"], True, True, False, False, 365)
-    
+    score_catchall, _ = score_result(True, ["mx.example.com"], True, True, True, False, 365)
+    score_no_catchall, _ = score_result(True, ["mx.example.com"], True, True, False, False, 365)
     assert score_catchall < score_no_catchall
 
 
+def test_scoring_role_account_risky():
+    """Role accounts that pass SMTP should be marked risky."""
+    score, status = score_result(
+        True, ["mx.example.com"], True, True, False, False, 365, is_role_account=True
+    )
+    assert status == "risky"
+
+
+def test_scoring_policy_warning_risky():
+    """Provider policy masking should reduce confidence to risky."""
+    score, status = score_result(
+        True,
+        ["gmail-smtp-in.l.google.com"],
+        True,
+        True,
+        False,
+        False,
+        365,
+        has_policy_warning=True,
+    )
+    assert status == "risky"

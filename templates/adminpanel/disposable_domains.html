@@ -1,23 +1,50 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Disposable Domains</h2>
-<form method="post">
+<p class="text-muted">Total: {{ page_obj.paginator.count }}</p>
+
+<form method="post" class="mb-4">
     {% csrf_token %}
     {{ form.as_p }}
     <button class="btn btn-primary">Add</button>
 </form>
-<table class="table mt-4">
-    <thead><tr><th>Domain</th><th>Source</th><th></th></tr></thead>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Search domain...">
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100">Search</button>
+    </div>
+</form>
+
+<table class="table mt-2">
+    <thead><tr><th>Domain</th><th>Source</th><th>Updated</th><th></th></tr></thead>
     <tbody>
-    {% for domain in domains %}
+    {% for domain in page_obj %}
         <tr>
             <td>{{ domain.domain }}</td>
             <td>{{ domain.source }}</td>
+            <td>{{ domain.updated_at }}</td>
             <td><a class="btn btn-danger btn-sm" href="{% url 'adminpanel:disposable_domain_delete' domain.id %}">Delete</a></td>
         </tr>
+    {% empty %}
+        <tr><td colspan="4">No domains found.</td></tr>
     {% endfor %}
     </tbody>
 </table>
+
+{% if page_obj.has_other_pages %}
+<nav>
+    <ul class="pagination">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search %}&q={{ search }}{% endif %}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search %}&q={{ search }}{% endif %}">Next</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% endblock %}
-
-

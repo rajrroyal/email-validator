@@ -9,16 +9,22 @@ class EmailValidationPayload(BaseModel):
 
 
 class EmailValidationResponse(BaseModel):
+    email: str
     syntax_valid: bool
     mx_records: List[str]
     smtp_connect: bool
     inbox_exists: bool
     catch_all_detected: bool
     disposable: bool
+    is_role_account: bool = False
+    is_free_provider: bool = False
     domain_age_days: int
     smtp_logs: str
     deliverability_score: int
     final_status: str
+    warnings: List[str] = []
+    typo_suggestion: Optional[str] = None
+    verification_inconclusive: bool = False
 
 
 class PublicValidationRequest(BaseModel):
@@ -41,3 +47,16 @@ class AuthRequest(BaseModel):
 class AuthResponse(BaseModel):
     success: bool
     message: str
+
+
+class ContactRequest(BaseModel):
+    name: str
+    email: EmailStr
+    message: str
+    subject: Optional[str] = ""
+
+
+class ContactResponse(BaseModel):
+    success: bool
+    message: str
+

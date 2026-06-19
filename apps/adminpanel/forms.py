@@ -1,7 +1,7 @@
 from django import forms
 
 from apps.billing.models import CreditPackage
-from apps.validation.models import DisposableDomain
+from apps.validation.models import DisposableDomain, DomainReputation
 
 
 class CreditPackageForm(forms.ModelForm):
@@ -16,3 +16,7 @@ class DisposableDomainForm(forms.ModelForm):
         fields = ["domain", "source"]
 
 
+class DomainReputationForm(forms.ModelForm):
+    class Meta:
+        model = DomainReputation
+        fields = ["domain", "score", "bounce_rate"]

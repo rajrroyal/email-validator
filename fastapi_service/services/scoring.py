@@ -6,72 +6,77 @@ def score_result(
     catch_all: bool,
     disposable: bool,
     domain_age_days: int = 0,
+    is_role_account: bool = False,
+    has_policy_warning: bool = False,
+    verification_inconclusive: bool = False,
 ) -> tuple[int, str]:
-    """
-    Calculate email deliverability score and status.
-    
-    Spam indicators (disposable, new domains, catch-all) will prevent
-    emails from being marked as "valid" regardless of other checks.
-    """
-    # If disposable email, automatically mark as invalid (spam indicator)
+    """Calculate deliverability score and final status."""
     if disposable:
+        return 0, "disposable"
+
+    if not syntax_valid:
         return 0, "invalid"
-    
-    score = 0
-    
-    # Syntax validation (required but not sufficient)
-    if syntax_valid:
-        score += 20
-    else:
-        return 0, "invalid"  # Invalid syntax = invalid email
-    
-    # MX records (required for email delivery)
-    if mx_records:
-        score += 20
-    else:
-        # No MX records means email cannot be delivered
-        return max(score, 20), "invalid"
-    
-    # SMTP connectivity (indicates mail server is reachable)
-    if smtp_connect:
-        score += 25
-    else:
-        # Can't connect to mail server = likely invalid
+
+    if not mx_records:
+        return 0, "invalid"
+
+    score = 40  # syntax (20) + mx (20)
+
+    if verification_inconclusive:
+        # Policy blocks and probe limits are common; without an explicit mailbox
+        # rejection we treat the address as likely deliverable.
+        score = 82
+        if is_role_account:
+            score -= 14
+        if has_policy_warning:
+            score -= 4
+        if catch_all:
+            score -= 12
+        score = max(52, min(92, score))
+        if is_role_account or catch_all:
+            return score, "risky"
+        if score >= 75:
+            return score, "valid"
+        return score, "risky"
+
+    if not smtp_connect:
+        if mx_records:
+            score = 58
+            return score, "risky"
         return max(score, 40), "invalid"
-    
-    # Inbox existence (most reliable check)
-    if inbox_exists:
-        score += 25
-    else:
-        # Inbox doesn't exist = email is invalid
+
+    score += 25
+
+    if not inbox_exists:
         return max(score, 45), "invalid"
-    
-    # Domain age factor (new domains < 30 days are suspicious)
+
+    score += 25
+
     if domain_age_days > 0:
         if domain_age_days < 30:
-            score -= 15  # Significant penalty for very new domains
+            score -= 15
         elif domain_age_days < 90:
-            score -= 5   # Small penalty for relatively new domains
-        # Domains > 90 days get no penalty (considered established)
-    
-    # Catch-all domains are less reliable (accept all emails)
+            score -= 5
+
     if catch_all:
-        score -= 10  # Increased penalty for catch-all (was 5)
-    
-    # Ensure score stays within bounds
+        score -= 10
+
+    if is_role_account:
+        score -= 10
+
+    if has_policy_warning:
+        score -= 5
+
     score = max(0, min(100, score))
-    
-    # Determine status with stricter rules for spam prevention
-    # Disposable emails already handled above (always invalid)
+
     if catch_all and domain_age_days < 30:
-        # Catch-all + new domain = highly suspicious
         status = "invalid"
+    elif is_role_account:
+        status = "risky"
+    elif has_policy_warning and score >= 70:
+        status = "risky"
     elif domain_age_days == 0:
-        # Unknown domain age - treat as suspicious, cannot be "valid"
-        if score >= 60:
-            status = "risky"
-        else:
-            status = "invalid"
+        status = "risky" if score >= 60 else "invalid"
     elif score >= 80 and domain_age_days >= 30:
         status = "valid"
     elif score >= 70 and domain_age_days >= 90:
@@ -80,7 +85,5 @@ def score_result(
         status = "risky"
     else:
         status = "invalid"
-    
+
     return score, status
-
-

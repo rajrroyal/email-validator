@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="560" viewBox="0 0 680 560" fill="none">
+<circle cx="340" cy="280" r="230" fill="#E6FAF8"/>
+<circle cx="472" cy="146" r="62" fill="#E9FBF4"/>
+<path d="M500 78c54 13 88 45 102 98" stroke="#45C78F" stroke-width="9" stroke-linecap="round" stroke-dasharray="18 18"/>
+<path d="M598 176 549 144l70-29-21 61Z" fill="#11A7B5"/>
+<rect x="120" y="170" width="350" height="230" rx="34" fill="white" filter="url(#s)"/>
+<path d="M150 220h290v130H150z" fill="#F7FCFD" stroke="#11A7B5" stroke-width="12" stroke-linejoin="round"/>
+<path d="M150 220 295 320 440 220" stroke="#11A7B5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M456 260c51 8 82 38 82 78 0 62-54 92-82 104-28-12-82-42-82-104 0-40 31-70 82-78Z" fill="url(#g)"/>
+<path d="m424 346 24 24 52-62" stroke="white" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="402" y="124" width="190" height="62" rx="18" fill="white" filter="url(#s)"/>
+<circle cx="432" cy="155" r="14" fill="#45C78F"/><path d="m425 155 6 6 12-14" stroke="white" stroke-width="5" stroke-linecap="round"/>
+<text x="456" y="150" font-family="Inter,Arial" font-size="15" font-weight="800" fill="#0F1F44">Valid Email</text>
+<text x="456" y="170" font-family="Inter,Arial" font-size="12" fill="#8B9AB0">user@example.com</text>
+<rect x="58" y="378" width="212" height="62" rx="18" fill="white" filter="url(#s)"/>
+<circle cx="88" cy="409" r="14" fill="#F59E0B"/>
+<text x="112" y="404" font-family="Inter,Arial" font-size="15" font-weight="800" fill="#0F1F44">Disposable Risk</text>
+<text x="112" y="424" font-family="Inter,Arial" font-size="12" fill="#8B9AB0">temp@mail.com</text>
+<defs><linearGradient id="g" x1="374" y1="260" x2="538" y2="442"><stop stop-color="#11A7B5"/><stop offset="1" stop-color="#45C78F"/></linearGradient><filter id="s" x="0" y="0" width="700" height="600" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#0F1F44" flood-opacity=".14"/></filter></defs>
+</svg>

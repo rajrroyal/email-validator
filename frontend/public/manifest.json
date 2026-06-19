@@ -1,0 +1,17 @@
+{
+  "name": "MailMerit — Email Validation",
+  "short_name": "MailMerit",
+  "description": "Accurate email validation and verification to reduce bounces and protect sender reputation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#11a7b5",
+  "lang": "en-US",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
