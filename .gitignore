@@ -9,4 +9,5 @@ media/
 .DS_Store
 data/
 frontend/node_modules/
+frontend/build/
 

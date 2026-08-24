@@ -7,6 +7,7 @@ services:
       dockerfile: docker/django.Dockerfile
     env_file: .env
     command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --reload --workers 2
+    restart: unless-stopped
     volumes:
       - .:/app
     depends_on:
@@ -22,6 +23,7 @@ services:
     env_file: .env
     environment:
       - API_SHARED_SECRET=${API_SHARED_SECRET}
+    restart: unless-stopped
     volumes:
       - .:/app
     expose:
@@ -35,6 +37,7 @@ services:
       dockerfile: docker/celery.Dockerfile
     command: celery -A config.celery worker -l info
     env_file: .env
+    restart: unless-stopped
     depends_on:
       - redis
       - postgres
@@ -45,15 +48,18 @@ services:
       dockerfile: docker/celery.Dockerfile
     command: celery -A config.celery beat -l info
     env_file: .env
+    restart: unless-stopped
     depends_on:
       - redis
       - postgres
 
   redis:
     image: redis:7
+    restart: unless-stopped
 
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: email_validator
       POSTGRES_USER: postgres
@@ -67,6 +73,7 @@ services:
       dockerfile: docker/frontend.Dockerfile
       args:
         VITE_SITE_URL: https://mailmerit.com
+    restart: unless-stopped
     expose:
       - "80"
     depends_on:
@@ -77,6 +84,7 @@ services:
 
   nginx:
     image: nginx:1.25
+    restart: unless-stopped
     ports:
       - "127.0.0.1:18080:80"
     volumes:
